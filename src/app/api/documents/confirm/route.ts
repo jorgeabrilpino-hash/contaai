@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { PCGE_CUENTAS } from '@/lib/pcge'
+import { findPCGE, normalizarCuentaPCGE } from '@/lib/pcge'
 
 export async function PUT(req: NextRequest): Promise<NextResponse> {
   const supabase = await createClient()
@@ -53,15 +53,17 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
   }
 
   // 5. Resolve nombre_cuenta: from body if provided, else PCGE catalog lookup
+  //    Los códigos antiguos de ContaAI (ej. '63.5') se guardan ya en PCGE 2019.
+  const cuentaFinal = normalizarCuentaPCGE(cuenta_pcge) ?? cuenta_pcge
   const nombre_cuenta =
     body.nombre_cuenta ??
-    PCGE_CUENTAS.find((c) => c.codigo === cuenta_pcge)?.nombre ??
+    findPCGE(cuentaFinal)?.nombre ??
     null
 
   // 6. Confirm document
   const { data: updated, error: updateError } = await supabase
     .from('documentos')
-    .update({ estado: 'confirmado', cuenta_pcge, nombre_cuenta })
+    .update({ estado: 'confirmado', cuenta_pcge: cuentaFinal, nombre_cuenta })
     .eq('id', documentoId)
     .select()
     .single()

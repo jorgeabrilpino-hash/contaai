@@ -82,7 +82,7 @@ async function callGemma4(
 }
 
 // Parser robusto de JSON de Gemma 4
-function parseJSON<T>(raw: string): T {
+export function parseJSON<T>(raw: string): T {
   const cleaned = raw.replace(/```json\n?|```\n?/g, '').trim()
   try {
     return JSON.parse(cleaned) as T
@@ -169,26 +169,31 @@ type PCGEClassificationRaw = {
 // Cuentas PCGE más comunes para orientar la clasificación contextual.
 // Esta lista ayuda al modelo a elegir el código correcto en casos frecuentes.
 const PCGE_EJEMPLOS = `
-Cuentas PCGE más comunes en compras de empresas peruanas:
-60.1 Mercaderías — compra de mercancías para reventa (comercio)
-60.2 Materias primas — insumos para producción (manufactura)
-60.3 Materiales auxiliares, suministros y repuestos
-60.5 Envases y embalajes
-63.1 Transporte, correos y gastos de viaje
-63.2 Asesoría y consultoría
-63.3 Producción encargada a terceros
-63.4 Mantenimiento y reparaciones
-63.5 Servicios públicos (agua, luz, teléfono, internet)
-63.6 Seguros y provisiones
-63.7 Publicidad, publicaciones y relaciones públicas
-63.9 Otros servicios prestados por terceros
-64.1 Suministros (útiles de oficina, combustibles, materiales de limpieza)
-65.1 Seguros
-65.6 Suscripciones
-33.3 Equipos de cómputo (activo fijo si valor > 1/4 UIT ≈ S/1,275)
-33.4 Equipos de transporte (activo fijo)
-33.5 Muebles y enseres (activo fijo)
-33.6 Equipos diversos (activo fijo)`
+Cuentas del PCGE 2019 más comunes en compras de empresas peruanas (usa SOLO estos códigos):
+601 Mercaderías — compra de mercancías para reventa (comercio)
+602 Materias primas — insumos para producción (manufactura)
+603 Materiales auxiliares, suministros y repuestos
+604 Envases y embalajes
+631 Transporte, correos y gastos de viaje (pasajes, courier, viáticos)
+632 Asesoría y consultoría
+633 Producción encargada a terceros
+634 Mantenimiento y reparaciones
+635 Alquileres
+636 Servicios básicos (agua, luz, teléfono, internet)
+637 Publicidad, publicaciones, relaciones públicas
+638 Servicios de contratistas
+639 Otros servicios prestados por terceros
+6391 Gastos bancarios
+651 Seguros
+653 Suscripciones
+654 Licencias y derechos de vigencia
+656 Suministros (útiles de oficina, combustible, materiales de limpieza)
+659 Otros gastos de gestión
+3361 Equipo para procesamiento de información (activo fijo si supera 1/4 de la UIT vigente)
+334 Unidades de transporte (activo fijo)
+335 Muebles y enseres (activo fijo)
+336 Equipos diversos (activo fijo)
+343 Programas de computadora (software)`
 
 export async function classifyPCGE(
   descripcion: string,
@@ -220,7 +225,7 @@ Responde ÚNICAMENTE con JSON válido, sin texto adicional.`,
 Clasifica este gasto considerando que la empresa es del rubro "${rubro}" y está en el régimen "${regimen}".
 Responde:
 {
-  "cuenta_pcge": "código exacto (ej: 63.5)",
+  "cuenta_pcge": "código exacto de la lista (ej: 636)",
   "nombre_cuenta": "nombre oficial de la cuenta PCGE",
   "es_deducible": true o false,
   "razon": "justificación breve en español (máx 100 caracteres)",
@@ -236,8 +241,8 @@ Responde:
     return parseJSON<PCGEClassificationRaw>(raw)
   } catch {
     return {
-      cuenta_pcge: '60.9',
-      nombre_cuenta: 'Otras compras',
+      cuenta_pcge: '659',
+      nombre_cuenta: 'Otros gastos de gestión',
       es_deducible: false,
       razon: 'No se pudo clasificar automáticamente',
       confianza: 0.3,

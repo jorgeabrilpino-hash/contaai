@@ -27,6 +27,7 @@ export type Documento = {
   id: string
   empresa_id: string
   tipo: 'factura' | 'boleta'
+  serie_numero: string | null          // ej: 'F001-00001234'
   storage_path: string | null
   ruc_emisor: string | null
   razon_social: string | null
@@ -34,13 +35,15 @@ export type Documento = {
   monto_base: number | null
   igv: number | null
   total: number | null
-  cuenta_pcge: string | null           // ej: '60.1'
+  moneda: string                       // 'PEN' por defecto
+  cuenta_pcge: string | null           // código PCGE 2019, ej: '636'
   nombre_cuenta: string | null
   descripcion_ia: string | null
   es_deducible: boolean | null
   confianza_ia: number | null          // 0.0 a 1.0
   estado: DocumentoEstado
-  periodo: string | null               // 'YYYY-MM'
+  periodo: string | null               // 'YYYY-MM' (de la fecha de emisión)
+  observaciones: string | null         // qué revisar antes de confirmar
   created_at: string
 }
 

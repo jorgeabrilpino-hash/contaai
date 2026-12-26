@@ -1,9 +1,44 @@
 # PENDIENTES — Qué falta terminar
 ## ContaAI — Roadmap priorizado
 
-**Última actualización:** 10 junio 2026 (post-refactor de esta sesión)
+**Última actualización:** 26 diciembre 2026 (rama `mejora/registro-compras-sire`)
 
 ---
+
+## ✅ Resuelto el 26 dic 2026
+
+| # | Cambio | Archivo(s) |
+|---|--------|-----------|
+| 1 | Catálogo alineado al **PCGE 2019** (antes varios códigos tenían otro significado, ej. "63.5 Servicios públicos", cuando 635 es Alquileres). Códigos antiguos se traducen por significado | `lib/pcge.ts`, `lib/gemma.ts` |
+| 2 | **Excel corregido**: solo confirmados en el registro; tipo CP SUNAT (01/03), serie y número; fechas y montos como número; hoja de pendientes; ya no llama a la IA al exportar | `api/export/excel/route.ts`, `lib/export/registro-compras.ts` |
+| 3 | **Período por fecha de emisión** (antes: mes de subida) | `api/documents/process/route.ts`, `lib/sunat.ts` |
+| 4 | Se guarda `serie_numero`; observaciones automáticas (RUC, montos, serie); bloqueo de duplicados | `process/route.ts`, migración 0002 |
+| 5 | **Esquema y RLS versionados** + trigger que impide vincular Telegram desde el navegador | `supabase/migrations/` |
+| 6 | Tests con vitest (28) y README real | `src/lib/__tests__/`, `README.md` |
+
+## 🔴 Antes de desplegar esta rama
+
+1. Reactivar el proyecto de Supabase.
+2. Aplicar `supabase/migrations/20261226000002_registro_compras.sql`.
+3. Agregar `GROQ_API_KEY` en Vercel si se usan notas de voz.
+4. Correr `npm install && npm run build` y probar subida → confirmar → exportar.
+
+## 🧭 Siguiente etapa (producto)
+
+| Prioridad | Item |
+|-----------|------|
+| Alta | Leer XML UBL 2.1 de CPE (más exacto que la foto) y PDF |
+| Alta | Importar la propuesta RCE del SIRE (archivo del portal) y cruzarla con lo registrado |
+| Alta | Memoria por proveedor/RUC: sugerir la cuenta que el contador eligió antes |
+| Media | Plantillas de exportación para Concar / Siscont / Contasis |
+| Media | Botón "reprocesar con IA" para comprobantes que fallaron |
+| Media | Consulta de estado del RUC (activo/habido) |
+| Baja | API del SIRE con credenciales del cliente (requiere manejo seguro de Clave SOL) |
+
+---
+
+## Historial
+
 
 ## ✅ Resuelto en esta sesión (10 jun 2026)
 

@@ -304,6 +304,8 @@ function DocumentosContent() {
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <dt className="text-muted-foreground">Tipo</dt>
                 <dd className="font-medium capitalize">{selectedDoc.tipo}</dd>
+                <dt className="text-muted-foreground">Serie-Número</dt>
+                <dd className="font-mono text-xs pt-0.5">{selectedDoc.serie_numero ?? '—'}</dd>
                 <dt className="text-muted-foreground">Emisor</dt>
                 <dd className="font-medium truncate">{selectedDoc.razon_social ?? '—'}</dd>
                 <dt className="text-muted-foreground">RUC</dt>
@@ -322,6 +324,12 @@ function DocumentosContent() {
                 </dd>
                 <dt className="text-muted-foreground">Estado</dt>
                 <dd><EstadoBadge estado={selectedDoc.estado} /></dd>
+                {selectedDoc.observaciones && (
+                  <>
+                    <dt className="text-muted-foreground">Qué revisar</dt>
+                    <dd className="text-xs text-amber-700">{selectedDoc.observaciones}</dd>
+                  </>
+                )}
                 {selectedDoc.descripcion_ia && (
                   <>
                     <dt className="text-muted-foreground">Descripción IA</dt>

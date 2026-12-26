@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { extractInvoiceData, classifyPCGE } from '@/lib/gemma'
 import { notifyContador } from '@/lib/notify'
+import { observacionesComprobante, periodoDesdeFecha } from '@/lib/sunat'
+import { normalizarCuentaPCGE } from '@/lib/pcge'
 
 type EmpresaInfo = {
   id: string
@@ -117,7 +119,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // ── OCR en tiempo real con Gemma 4 ──
-  // Solo imágenes (los PDF se procesan en diferido al exportar).
+  // Solo imágenes. Los PDF quedan pendientes para completar a mano
+  // (exportar ya no llama a la IA).
   // Si la IA falla, el documento se guarda igual como pendiente sin datos —
   // nunca se pierde el archivo del usuario por un fallo del modelo.
   const isImage = file.type.startsWith('image/')
@@ -140,11 +143,31 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
   }
 
+  // Período contable: el del comprobante (fecha de emisión), no el mes en que
+  // se sube el archivo. Si el formulario envía un período, ese manda.
+  const periodoForm = formData.get('periodo') as string | null
+  const periodo =
+    periodoForm && /^\d{4}-\d{2}$/.test(periodoForm)
+      ? periodoForm
+      : periodoDesdeFecha(extraccion?.fecha_emision, new Date().toISOString().slice(0, 7))
+
+  const observaciones = extraccion
+    ? observacionesComprobante({
+        ruc_emisor: extraccion.ruc_emisor,
+        serie_numero: extraccion.serie_numero,
+        monto_base: extraccion.monto_base,
+        igv: extraccion.igv,
+        total: extraccion.total,
+        fecha_emision: extraccion.fecha_emision,
+      })
+    : ['No se pudo leer el comprobante con IA: completar a mano']
+
   const { data: documento, error: insertError } = await admin
     .from('documentos')
     .insert({
       empresa_id: empresa.id,
       tipo: extraccion?.tipo ?? 'factura',
+      serie_numero: extraccion?.serie_numero ?? null,
       storage_path: storagePath,
       ruc_emisor: extraccion?.ruc_emisor ?? null,
       razon_social: extraccion?.razon_social ?? null,
@@ -152,16 +175,26 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       monto_base: extraccion?.monto_base ?? null,
       igv: extraccion?.igv ?? null,
       total: extraccion?.total ?? null,
-      cuenta_pcge: clasificacion?.cuenta_pcge ?? null,
+      cuenta_pcge: normalizarCuentaPCGE(clasificacion?.cuenta_pcge) ?? clasificacion?.cuenta_pcge ?? null,
       nombre_cuenta: clasificacion?.nombre_cuenta ?? null,
       descripcion_ia: extraccion?.descripcion ?? null,
       es_deducible: clasificacion?.es_deducible ?? null,
       confianza_ia: clasificacion?.confianza ?? null,
       estado: 'pendiente',
-      periodo: new Date().toISOString().slice(0, 7),
+      periodo,
+      observaciones: observaciones.length > 0 ? observaciones.join('; ') : null,
     })
     .select()
     .single()
+
+  if (insertError?.code === '23505') {
+    // Índice único (empresa, RUC, serie-número): el comprobante ya estaba registrado
+    await admin.storage.from('documentos').remove([storagePath])
+    return NextResponse.json(
+      { error: `Este comprobante (${extraccion?.serie_numero ?? ''}) ya está registrado en esta empresa` },
+      { status: 409 }
+    )
+  }
 
   if (insertError || !documento) {
     console.error('[process] DB insert error:', insertError?.message)
